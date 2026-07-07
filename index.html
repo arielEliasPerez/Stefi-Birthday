@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Feliz Cumpleaños!</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // ==========================================
+        // CONFIGURACIÓN DE DATOS (EDITA ESTO A TU GUSTO)
+        // ==========================================
+
+        const LETTER_TEXT = `¡Hola Stefi!\n\nHoy celebramos no solo el día en que naciste, sino la genialidad que es tenerte en mi vida. Sé que las cosas estuvieron un poco caóticas últimamente para los dos y que decidimos tomarnos un respiro para que todo se calme, pero no quería dejar pasar tu día sin recordarte lo especial que sos para mí.\n\nComo no soy muy bueno con las palabras normales, decidí armarte este rinconcito digital con un poco de código. Es un detalle humilde pero con mucho cariño, pensado para sacarte una sonrisa hoy.\n\nEspero que disfrutes de los cupones que te dejé en la siguiente sección, te rías un rato con los recuerdos y que este nuevo año de vida te traiga toda la paz y felicidad que te merecés.\n\nCon mucho cariño,\nNaytan`;
+
+        const COUPONS = [
+          { id: 1, title: "Salida a Comer", desc: "Vale por una cena en tu lugar favorito de comida rápida o hamburguesas. ¡Yo invito!" },
+          { id: 2, title: "Tarde de Mates", desc: "Vale por una tarde de mates, charlas pendientes y ponernos al día sin ningún apuro." },
+          { id: 3, title: "Maratón de Series", desc: "Vale por elegir la serie y los snacks sin ninguna queja de mi parte." },
+          { id: 4, title: "Escucha Incondicional", desc: "Vale por dos horas de charla para descargarte de la vida, quejarte de todo o reírnos un rato mientras yo solo te escucho." },
+          { id: 5, title: "Café Pendiente", desc: "Vale por un café o un helado en nuestro rincón favorito cuando el viento sople a favor." },
+          { id: 6, title: "Comodín de Amistad", desc: "Vale por un favor a tu absoluta elección (¡aplican términos y condiciones legales!)." }
+        ];
+
+        const MOMENTS = [
+          { id: 1, img: "https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&q=80&w=800", text: "Esas risas compartidas de las que uno no se olvida más." },
+          { id: 2, img: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&q=80&w=800", text: "Nuestras primeras citas y momentos de puro cariño que guardo con mucho aprecio." },
+          { id: 3, img: "https://images.unsplash.com/photo-1494774157365-9e04c6720e47?auto=format&fit=crop&q=80&w=800", text: "Cualquier salida improvisada que, sin planearlo mucho, terminaba siendo el mejor momento de la semana." }
+        ];
+
+        const FOUR_HOURS_MS = 4 * 60 * 60 * 1000; // 4 Horas
+
+        // ==========================================
+        // ICONOS SVG INLINE
+        // ==========================================
+        const GiftIcon = () => (
+          <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+          </svg>
+        );
+
+        const LockIcon = () => (
+          <svg className="w-8 h-8 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7z" />
+          </svg>
+        );
+
+        const StarIcon = ({ className = "w-6 h-6" }) => (
+          <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+          </svg>
+        );
+
+        const CheckIcon = () => (
+          <svg className="w-6 h-6 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+        );
+
+        const ColoredBalloon = ({ color }) => (
+          <svg width="40" height="60" viewBox="0 0 40 60" className="drop-shadow-xl" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 0C8.954 0 0 10.745 0 24c0 14.333 20 30 20 30s20-15.667 20-30C40 10.745 31.046 0 20 0z" fill={color}/>
+            <path d="M19 54h2v6h-2z" fill="#cbd5e1"/>
+            <path d="M10 20c0-5 3-10 10-10" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" fill="none" />
+          </svg>
+        );
+
+        // ==========================================
+        // VISTAS PRINCIPALES (COMPONENTES INTERNOS)
+        // ==========================================
+
+        function CartaSection({ onComplete }) {
+          const [letterState, setLetterState] = useState('closed'); 
+          const [typedText, setTypedText] = useState("");
+          const [typingIndex, setTypingIndex] = useState(0);
+          const paperRef = useRef(null);
+
+          const balloons = useMemo(() => {
+            const colors = ['#d946ef', '#a855f7', '#fbbf24', '#2dd4bf'];
+            return Array.from({ length: 20 }).map((_, i) => ({
+              id: i,
+              left: Math.random() * 90 + 5,
+              delay: Math.random() * 1.5,
+              duration: 4 + Math.random() * 4,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              scale: 0.7 + Math.random() * 0.6
+            }));
+          }, []);
+
+          const handleOpenEnvelope = () => {
+            if (letterState !== 'closed') return;
+            setLetterState('opening');
+            setTimeout(() => { setLetterState('typing'); }, 1500);
+          };
+
+          useEffect(() => {
+            if (letterState === 'typing') {
+              if (typingIndex < LETTER_TEXT.length) {
+                const timeout = setTimeout(() => {
+                  setTypedText(LETTER_TEXT.substring(0, typingIndex + 1));
+                  setTypingIndex(typingIndex + 1);
+                }, 25);
+                return () => clearTimeout(timeout);
+              } else {
+                setLetterState('finished');
+              }
+            }
+          }, [letterState, typingIndex]);
+
+          useEffect(() => {
+            if (letterState === 'typing' && paperRef.current) {
+              paperRef.current.scrollTop = paperRef.current.scrollHeight;
+            }
+          }, [typedText, letterState]);
+
+          const handleSkipAnimation = () => {
+            setTypedText(LETTER_TEXT);
+            setTypingIndex(LETTER_TEXT.length);
+            setLetterState('finished');
+          };
+
+          return (
+            <div className="w-full flex-1 flex flex-col items-center justify-center p-4 relative min-h-[80vh]">
+              <div className={`absolute top-4 md:top-10 left-0 w-full text-center z-50 transition-all duration-1000 ease-out ${letterState !== 'closed' ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-10 scale-90 pointer-events-none'}`}>
+                <h1 className="text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-fuchsia-400 to-indigo-400 drop-shadow-lg tracking-wide animate-float px-2">
+                  ¡FELIZ CUMPLEAÑOS STEFI! 🥳
+                </h1>
+              </div>
+
+              {letterState !== 'closed' && (
+                <div className="fixed inset-0 pointer-events-none z-[60] overflow-hidden">
+                  {balloons.map(b => (
+                    <div key={b.id} className="absolute" style={{ left: `${b.left}%`, bottom: '-20%', animation: `balloon-float ${b.duration}s ease-in-out ${b.delay}s forwards` }}>
+                      <div style={{ transform: `scale(${b.scale})` }}><ColoredBalloon color={b.color} /></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className={`relative w-72 h-48 transition-all duration-1000 ease-in-out cursor-pointer group ${letterState !== 'closed' ? 'opacity-0 translate-y-32 pointer-events-none absolute' : 'hover:scale-105'} flex flex-col items-center justify-center`} onClick={handleOpenEnvelope}>
+                <div className="absolute -top-12 animate-pulse text-fuchsia-300 font-bold tracking-widest text-lg z-50 drop-shadow-md">Abre la carta</div>
+                <div className="relative w-full h-full shadow-2xl">
+                  <div className="absolute inset-0 bg-[#2d1445] rounded-md"></div>
+                  <div className="absolute top-0 left-0 w-full h-1/2 bg-[#5c2a7a] z-30 origin-top transition-transform duration-700 rounded-t-md" style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)' }}></div>
+                  <div className="absolute inset-0 bg-[#4a1f66] z-40 rounded-md" style={{ clipPath: 'polygon(0 0, 50% 50%, 100% 0, 100% 100%, 0 100%)' }}></div>
+                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 text-amber-200 bg-amber-600 rounded-full p-2 shadow-lg">
+                     <StarIcon />
+                  </div>
+                </div>
+              </div>
+
+              <div className={`w-full max-w-sm bg-[#23153c] text-purple-50 rounded-2xl shadow-2xl transition-all duration-1000 ease-out transform origin-bottom flex flex-col border border-fuchsia-500/20 ${letterState === 'closed' ? 'scale-0 opacity-0 translate-y-32 absolute' : 'scale-100 opacity-100 translate-y-0 relative mt-12'}`} style={{ minHeight: '50vh', maxHeight: '65vh' }}>
+                <div ref={paperRef} className="p-6 overflow-y-auto scroll-smooth flex-1 text-base md:text-lg leading-relaxed custom-scrollbar relative z-10">
+                  {typedText.split('\n').map((line, i) => (
+                    <p key={i} className="min-h-[1.5rem] mb-4 text-purple-100">{line}</p>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col items-center justify-center min-h-[60px] w-full z-10 relative">
+                {letterState === 'typing' && (
+                  <button onClick={handleSkipAnimation} className="text-fuchsia-400 hover:text-fuchsia-200 underline text-sm py-2 px-4">Omitir animación</button>
+                )}
+                <div className={`transition-all duration-1000 ${letterState === 'finished' ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none absolute'}`}>
+                  <button onClick={onComplete} className="min-h-[44px] flex items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all active:scale-95 border border-fuchsia-400/30">
+                    Siguiente Página <StarIcon className="w-5 h-5 fill-current" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        function CuponesSection() {
+          const [couponsState, setCouponsState] = useState(() => {
+            try {
+              const saved = localStorage.getItem('birthday_coupons_v1');
+              if (saved) return JSON.parse(saved);
+            } catch (e) { console.error(e); }
+            return { openedIds: [], lastOpenedAt: null, primaryId: null };
+          });
+
+          const [timeLeft, setTimeLeft] = useState(0);
+          const [isTimeLocked, setIsTimeLocked] = useState(false);
+          const [activeModalCoupon, setActiveModalCoupon] = useState(null);
+
+          useEffect(() => { localStorage.setItem('birthday_coupons_v1', JSON.stringify(couponsState)); }, [couponsState]);
+
+          useEffect(() => {
+            const checkTime = () => {
+              if (!couponsState.lastOpenedAt) return;
+              const targetTime = couponsState.lastOpenedAt + FOUR_HOURS_MS;
+              const diff = targetTime - Date.now();
+              if (diff > 0) { setTimeLeft(diff); setIsTimeLocked(true); } 
+              else { setTimeLeft(0); setIsTimeLocked(false); }
+            };
+            checkTime();
+            const interval = setInterval(checkTime, 1000);
+            return () => clearInterval(interval);
+          }, [couponsState.lastOpenedAt]);
+
+          const handleBoxClick = (coupon) => {
+            if (couponsState.openedIds.includes(coupon.id)) { setActiveModalCoupon({ ...coupon, isNew: false }); return; }
+            if (isTimeLocked && couponsState.openedIds.length > 0) return;
+            setActiveModalCoupon({ ...coupon, isNew: true });
+          };
+
+          const handleSaveCoupon = () => {
+            if (!activeModalCoupon || !activeModalCoupon.isNew) { setActiveModalCoupon(null); return; }
+            setCouponsState({
+              openedIds: [...couponsState.openedIds, activeModalCoupon.id],
+              lastOpenedAt: Date.now(),
+              primaryId: couponsState.primaryId || activeModalCoupon.id
+            });
+            setActiveModalCoupon(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+
+          const formatTime = (ms) => {
+            const secs = Math.floor(ms / 1000);
+            return `${Math.floor(secs / 3600).toString().padStart(2, '0')}:${Math.floor((secs % 3600) / 60).toString().padStart(2, '0')}:${(secs % 60).toString().padStart(2, '0')}`;
+          };
+
+          const primaryCoupon = COUPONS.find(c => c.id === couponsState.primaryId);
+          const secondaryCoupons = COUPONS.filter(c => couponsState.openedIds.includes(c.id) && c.id !== couponsState.primaryId);
+
+          return (
+            <div className="w-full flex-1 flex flex-col p-4 pb-24 space-y-6 animate-fade-in max-w-sm">
+              <div className="text-center space-y-2">
+                <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-amber-300">Elija un Regalo</h1>
+                <p className="text-xs text-purple-300 leading-relaxed">
+                  Cada caja tiene un cupón. Solo podés elegir uno ahora. Cada 4 horas tendrás la chance de abrir una caja más de los cupones restantes, que podrás negociar con el proveedor.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                {COUPONS.map((coupon) => {
+                  const isOpened = couponsState.openedIds.includes(coupon.id);
+                  const isLocked = !isOpened && isTimeLocked && couponsState.openedIds.length > 0;
+                  return (
+                    <button key={coupon.id} onClick={() => handleBoxClick(coupon)} disabled={isLocked} className={`min-h-[110px] rounded-2xl flex flex-col items-center justify-center p-4 transition-all border-2 ${isOpened ? 'bg-fuchsia-900/20 border-fuchsia-500/40 text-fuchsia-300' : isLocked ? 'bg-[#1e102f] border-purple-900 opacity-40 cursor-not-allowed text-purple-700' : 'bg-gradient-to-br from-[#4a1f66] to-[#2d1445] border-fuchsia-500/40 text-amber-200 active:scale-95 shadow-lg'}`}>
+                      {isOpened ? <CheckIcon /> : isLocked ? <LockIcon /> : <GiftIcon />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isTimeLocked && couponsState.openedIds.length < COUPONS.length && (
+                <div className="bg-[#1e102f] rounded-2xl p-4 flex flex-col items-center justify-center border border-purple-800/50">
+                  <p className="text-[10px] text-fuchsia-400 mb-1 uppercase tracking-wider font-bold">Próximo regalo en</p>
+                  <div className="text-xl font-mono text-amber-300 tracking-widest">{formatTime(timeLeft)}</div>
+                </div>
+              )}
+
+              {(primaryCoupon || secondaryCoupons.length > 0) && (
+                <div className="space-y-4 pt-4 border-t border-purple-900/50">
+                  {primaryCoupon && (
+                    <div className="space-y-2">
+                      <h3 className="text-[10px] font-bold text-amber-400 uppercase tracking-wider pl-1">Cupón Ganado Válido</h3>
+                      <div className="bg-gradient-to-r from-[#2d1445] to-[#1e102f] border border-amber-500/30 rounded-xl p-4 flex gap-3 items-start shadow-md">
+                        <div className="text-amber-300 shrink-0"><StarIcon className="w-5 h-5"/></div>
+                        <div><h4 className="font-bold text-amber-100 text-sm">{primaryCoupon.title}</h4><p className="text-xs text-purple-300 mt-1">{primaryCoupon.desc}</p></div>
+                      </div>
+                    </div>
+                  )}
+                  {secondaryCoupons.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-[10px] font-bold text-fuchsia-400/80 uppercase tracking-wider pl-1">Cupones a Canjear</h3>
+                      {secondaryCoupons.map(c => (
+                        <div key={c.id} className="bg-[#1e102f]/80 border border-purple-800/50 rounded-xl p-4 flex gap-3 items-startADA">
+                          <div className="text-fuchsia-300/70 shrink-0"><GiftIcon /></div>
+                          <div><h4 className="font-bold text-fuchsia-100 text-sm">{c.title}</h4><p className="text-xs text-purple-300 mt-1">{c.desc}</p></div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeModalCoupon && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                  <div className="absolute inset-0 bg-[#0f0717]/95 backdrop-blur-sm" onClick={() => !activeModalCoupon.isNew && setActiveModalCoupon(null)}></div>
+                  <div className="bg-gradient-to-b from-[#2d1445] to-[#1e102f] border border-fuchsia-500/40 rounded-3xl p-6 max-w-xs w-full relative z-10 text-center space-y-4">
+                    <div className="w-12 h-12 bg-fuchsia-900/50 rounded-full flex items-center justify-center mx-auto text-fuchsia-300"><GiftIcon /></div>
+                    <div>
+                      <h2 className="text-[10px] uppercase tracking-widest text-amber-400 mb-1 font-bold">{activeModalCoupon.isNew ? "¡Encontraste un!" : "Cupón Guardado"}</h2>
+                      <h3 className="text-xl font-black text-white">{activeModalCoupon.title}</h3>
+                      <p className="text-xs text-purple-200 mt-3 bg-black/20 p-3 rounded-xl border border-purple-800/50 leading-relaxed">{activeModalCoupon.desc}</p>
+                    </div>
+                    <button onClick={handleSaveCoupon} className="w-full min-h-[44px] bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white font-bold rounded-xl active:scale-95 text-sm">{activeModalCoupon.isNew ? "Guardar Cupón" : "Cerrar"}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        function MomentosSection() {
+          const [currentIndex, setCurrentIndex] = useState(0);
+          const handleNext = (e) => { e.stopPropagation(); if (currentIndex < MOMENTS.length - 1) setCurrentIndex(prev => prev + 1); };
+          const handlePrev = (e) => { e.stopPropagation(); if (currentIndex > 0) setCurrentIndex(prev => prev - 1); };
+
+          return (
+            <div className="flex-1 w-full flex flex-col items-center justify-center p-4 min-h-[75vh] animate-fade-in max-w-sm">
+              <div className="relative w-full aspect-[9/16] bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-2xl">
+                <div className="absolute top-0 left-0 w-full p-3 flex gap-1 z-30">
+                  {MOMENTS.map((_, idx) => (
+                    <div key={idx} className="h-1 bg-white/30 rounded-full flex-1 overflow-hidden">
+                      <div className="h-full bg-white transition-all duration-300" style={{ width: idx <= currentIndex ? '100%' : '0%', opacity: idx === currentIndex ? 1 : idx < currentIndex ? 0.6 : 0 }}></div>
+                    </div>
+                  ))}
+                </div>
+
+                {MOMENTS.map((moment, idx) => (
+                  <div key={moment.id} className={`absolute inset-0 transition-opacity duration-500 flex flex-col justify-between ${idx === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}>
+                    <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${moment.img}')`, filter: 'blur(8px) brightness(0.3)', transform: 'scale(1.1)' }}></div>
+                    <div className="relative inset-0 flex flex-col items-center justify-center p-6 text-center h-full space-y-4 z-10">
+                      <div className="w-full aspect-square rounded-2xl overflow-hidden shadow-xl border border-white/10 bg-[#1e102f]">
+                         <img src={moment.img} alt="Momento" className="w-full h-full object-cover" />
+                      </div>
+                      <p className="text-sm md:text-base text-purple-50 font-medium leading-relaxed px-2">{moment.text}</p>
+                    </div>
+                  </div>
+                ))}
+
+                <div className="absolute inset-y-0 left-0 w-1/2 z-20 cursor-pointer" onClick={handlePrev}></div>
+                <div className="absolute inset-y-0 right-0 w-1/2 z-20 cursor-pointer" onClick={handleNext}></div>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-4">Toca a la izquierda o derecha para navegar</p>
+            </div>
+          );
+        }
+
+        // ==========================================
+        // COMPONENTE CONTENEDOR PRINCIPAL
+        // ==========================================
+        function App() {
+          const [currentView, setCurrentView] = useState('carta');
+          const [navUnlocked, setNavUnlocked] = useState(false);
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-[#1e102f] to-slate-950 text-slate-100 font-sans overflow-x-hidden flex flex-col">
+              <header className={`transition-all duration-700 ${navUnlocked ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'} sticky top-0 z-50 bg-[#1e102f]/90 backdrop-blur-md border-b border-fuchsia-900/30`}>
+                <nav className="flex justify-around items-center p-2 max-w-md mx-auto">
+                  <button onClick={() => setCurrentView('carta')} className={`min-h-[44px] px-4 py-2 text-xs font-bold rounded-xl ${currentView === 'carta' ? 'text-amber-300 bg-amber-900/40' : 'text-purple-300'}`}>Carta</button>
+                  <button onClick={() => setCurrentView('cupones')} className={`min-h-[44px] px-4 py-2 text-xs font-bold rounded-xl ${currentView === 'cupones' ? 'text-fuchsia-300 bg-fuchsia-900/40' : 'text-purple-300'}`}>Cupones</button>
+                  <button onClick={() => setCurrentView('momentos')} className={`min-h-[44px] px-4 py-2 text-xs font-bold rounded-xl ${currentView === 'momentos' ? 'text-cyan-300 bg-cyan-900/40' : 'text-purple-300'}`}>Momentos</button>
+                </nav>
+              </header>
+
+              <main className="flex-1 flex flex-col items-center justify-start w-full px-2">
+                {currentView === 'carta' && <CartaSection onComplete={() => { setNavUnlocked(true); setCurrentView('cupones'); }} />}
+                {currentView === 'cupones' && <CuponesSection />}
+                {currentView === 'momentos' && <MomentosSection />}
+              </main>
+            </div>
+          );
+        }
+
+        // Montar la App en el DOM
+        const root = Scrooge = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap');
+      body { font-family: 'Nunito', sans-serif; background-color: #0c0414; }
+      @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+      @keyframes balloon-float {
+        0% { transform: translateY(0) rotate(-5deg); opacity: 0; }
+        10% { opacity: 1; }
+        100% { transform: translateY(-130vh) rotate(5deg); opacity: 0; }
+      }
+      .animate-fade-in { animation: fade-in 0.5s ease-out forwards; }
+      .animate-float { animation: float 3s ease-in-out infinite; }
+      .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(236, 72, 153, 0.3); border-radius: 4px; }
+    </style>
+</body>
+</html>
